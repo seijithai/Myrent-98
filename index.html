@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบหอพักบ้านสุขสำราญ - Cloud Sync</title>
+    <title>ระบบหอพักบ้านสุขสำราญ - Cloud Sync (A4 Optimized)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -14,10 +14,22 @@
             align-items: center; z-index: 1000; transition: opacity 0.4s;
         }
         input::placeholder { font-size: 0.75rem; color: #94a3b8; }
+        
+        /* A4 Print Styling */
         @media print { 
-            .no-print { display: none !important; } 
+            @page { size: A4; margin: 0; }
             body { background: white; padding: 0; }
-            .invoice-card { border: 1px solid #000; box-shadow: none; margin: 0 auto; page-break-after: always; padding: 20px; width: 100%; } 
+            .no-print { display: none !important; } 
+            #documentPreview { display: block !important; padding: 0; margin: 0; }
+            .invoice-card { 
+                box-shadow: none !important; 
+                border: 1px solid #eee !important;
+                width: 210mm; /* A4 Width */
+                height: 297mm; /* A4 Height */
+                padding: 20mm;
+                margin: 0 auto;
+                page-break-after: always;
+            } 
         }
     </style>
 </head>
@@ -52,7 +64,7 @@
                             <option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
                         </select>
                         <input type="number" id="billingYear" class="w-20 border rounded px-2 py-1 text-sm outline-none focus:ring-2 ring-blue-500">
-                        <button id="btnLoad" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1 rounded-lg text-sm transition-all font-bold">ดึงข้อมูล</button>
+                        <button id="btnLoad" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1 rounded-lg text-sm transition-all font-bold">ดึงข้อมูล/เปิดงวด</button>
                     </div>
                     <button id="btnSave" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-2 rounded-xl font-bold shadow-lg shadow-emerald-200 active:scale-95 transition-all">
                         💾 บันทึกข้อมูลลง Cloud
@@ -63,11 +75,11 @@
 
         <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200 no-print mb-8">
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse min-w-[1100px]">
+                <table class="w-full text-left border-collapse min-w-[1200px]">
                     <thead>
                         <tr class="bg-slate-50 border-b text-[11px] uppercase text-center text-slate-500">
                             <th class="p-4 font-bold border-r">บ้าน</th>
-                            <th class="p-4 font-bold border-r">ชื่อผู้เช่า</th>
+                            <th class="p-4 font-bold border-r">ชื่อผู้เช่า / วันที่จ่าย</th>
                             <th class="p-4 font-bold border-r">ค่าเช่า</th>
                             <th class="p-4 font-bold text-blue-700 border-r bg-blue-50/30">ค่าน้ำ (เก่า - ใหม่)</th>
                             <th class="p-4 font-bold text-amber-700 border-r bg-amber-50/30">ค่าไฟ (เก่า - ใหม่)</th>
@@ -81,14 +93,14 @@
         </div>
 
         <div id="documentPreview" class="mt-8 hidden animate-in fade-in duration-500">
-            <div class="flex justify-between items-center mb-4 no-print max-w-xl mx-auto p-4 bg-slate-800 text-white rounded-2xl shadow-xl">
+            <div class="flex justify-between items-center mb-4 no-print max-w-4xl mx-auto p-4 bg-slate-800 text-white rounded-2xl shadow-xl">
                 <div class="text-sm">
-                    <h2 class="font-bold">✨ ตรวจสอบข้อมูล</h2>
-                    <p class="text-[10px] text-slate-300">กดพิมพ์เพื่อบันทึกเป็น PDF หรือส่งออกเครื่องพิมพ์</p>
+                    <h2 class="font-bold">✨ ตัวอย่างก่อนพิมพ์ (A4)</h2>
+                    <p class="text-[10px] text-slate-300">หน้าจอจะแสดงผลตามขนาดกระดาษจริงเมื่อสั่งพิมพ์</p>
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="window.print()" class="bg-white text-slate-800 px-4 py-2 rounded-lg font-bold text-sm hover:bg-slate-100 transition-all">🖨️ พิมพ์</button>
-                    <button onclick="document.getElementById('documentPreview').classList.add('hidden')" class="bg-slate-700 text-white px-4 py-2 rounded-lg text-sm">ปิด</button>
+                    <button onclick="window.print()" class="bg-emerald-500 text-white px-6 py-2 rounded-lg font-bold text-sm hover:bg-emerald-600 transition-all">🖨️ สั่งพิมพ์ A4</button>
+                    <button onclick="document.getElementById('documentPreview').classList.add('hidden')" class="bg-slate-700 text-white px-4 py-2 rounded-lg text-sm">ปิดตัวอย่าง</button>
                 </div>
             </div>
             <div id="documentContent" class="pb-24"></div>
@@ -100,17 +112,16 @@
         import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
  
-       const firebaseConfig = {
-  apiKey: "AIzaSyDrkwICqu3m3UhqMfnPM3S_GLS2ay2fnFA",
-  authDomain: "seijithai-system.firebaseapp.com",
-  projectId: "seijithai-system",
-  storageBucket: "seijithai-system.firebasestorage.app",
-  messagingSenderId: "895231936626",
-  appId: "1:895231936626:web:2c3bf00be75ed6f7de5aeb",
-  measurementId: "G-KMH23KLPJE"
-};
+        const firebaseConfig = {
+            apiKey: "AIzaSyDrkwICqu3m3UhqMfnPM3S_GLS2ay2fnFA",
+            authDomain: "seijithai-system.firebaseapp.com",
+            projectId: "seijithai-system",
+            storageBucket: "seijithai-system.firebasestorage.app",
+            messagingSenderId: "895231936626",
+            appId: "1:895231936626:web:2c3bf00be75ed6f7de5aeb",
+            measurementId: "G-KMH23KLPJE"
+        };
        
-        const appId = 'baan-suk-samran-v1';
         let db, auth, currentUser = null;
         const WATER_RATE = 30;
         const ELECTRIC_RATE = 7;
@@ -137,7 +148,7 @@
                     }
                 });
             } catch (err) {
-                document.getElementById('dbStatus').innerText = "🔴 การเชื่อมต่อผิดพลาด: " + err.message;
+                document.getElementById('dbStatus').innerText = "🔴 การเชื่อมต่อผิดพลาด";
             }
             
             setTimeout(() => {
@@ -154,8 +165,11 @@
                 html += `
                     <tr class="border-b text-sm text-center hover:bg-slate-50 transition-all">
                         <td class="p-4 font-bold text-slate-700 border-r">บ้าน ${i}</td>
-                        <td class="p-1 border-r"><input type="text" id="tenant-${i}" placeholder="ชื่อผู้เช่า" class="w-full border-0 bg-transparent rounded p-2 text-center text-xs outline-none focus:bg-white focus:ring-1 ring-blue-400"></td>
-                        <td class="p-1 border-r"><input type="number" id="rent-${i}" value="${defRent}" class="w-full border-0 bg-transparent rounded p-2 text-center outline-none focus:bg-white focus:ring-1 ring-blue-400"></td>
+                        <td class="p-1 border-r">
+                            <input type="text" id="tenant-${i}" placeholder="ชื่อผู้เช่า" class="w-full border-0 bg-transparent rounded p-1 text-center text-xs outline-none focus:bg-white mb-1">
+                            <input type="text" id="payDate-${i}" placeholder="วันที่จ่าย (เช่น 5/10/67)" class="w-full border-0 bg-blue-50/50 rounded p-1 text-center text-[10px] outline-none focus:bg-white">
+                        </td>
+                        <td class="p-1 border-r"><input type="number" id="rent-${i}" value="${defRent}" class="w-full border-0 bg-transparent rounded p-2 text-center outline-none focus:bg-white"></td>
                         <td class="p-1 bg-blue-50/20 border-r"><div class="flex gap-1">
                             <input type="number" id="w-old-${i}" placeholder="เก่า" class="w-1/2 border-0 bg-transparent text-center focus:bg-white outline-none p-1">
                             <input type="number" id="w-new-${i}" placeholder="ใหม่" class="w-1/2 border-0 bg-transparent text-center focus:bg-white outline-none p-1">
@@ -169,8 +183,8 @@
                             <input type="number" id="ex-val-${i}" placeholder="บาท" class="w-1/2 border-0 bg-transparent text-center outline-none">
                         </div></td>
                         <td class="p-2"><div class="flex gap-1 justify-center">
-                            <button onclick="window.createDoc(${i}, 'invoice')" class="bg-slate-700 text-white px-2 py-1 rounded text-[10px]">แจ้งหนี้</button>
-                            <button onclick="window.createDoc(${i}, 'receipt')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[10px]">ใบเสร็จ</button>
+                            <button onclick="window.createDoc(${i}, 'invoice')" class="bg-slate-700 text-white px-2 py-1 rounded text-[10px] hover:bg-black">แจ้งหนี้</button>
+                            <button onclick="window.createDoc(${i}, 'receipt')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[10px] hover:bg-emerald-800">ใบเสร็จ</button>
                         </div></td>
                     </tr>`;
             }
@@ -179,39 +193,57 @@
 
         window.loadData = async () => {
             if (!db || !currentUser) return;
-            const m = document.getElementById('billingMonth').value;
-            const y = document.getElementById('billingYear').value;
+            const m = parseInt(document.getElementById('billingMonth').value);
+            const y = parseInt(document.getElementById('billingYear').value);
             const docId = `${y}-${m}`;
             
+            // คำนวณเดือนก่อนหน้า
+            let pm = m - 1, py = y;
+            if (pm === 0) { pm = 12; py = y - 1; }
+            const prevDocId = `${py}-${pm}`;
+
             try {
-                const docRef = doc(db, 'monthly_records', docId);
-                const snap = await getDoc(docRef);
-                if (snap.exists()) {
-                    const data = snap.data().houses;
-                    for (let i = 1; i <= NUM_HOUSES; i++) {
-                        if (data[i]) {
-                            document.getElementById(`tenant-${i}`).value = data[i].tenantName || "";
-                            document.getElementById(`rent-${i}`).value = data[i].rent || "";
-                            document.getElementById(`w-old-${i}`).value = data[i].wOld || "";
-                            document.getElementById(`w-new-${i}`).value = data[i].wNew || "";
-                            document.getElementById(`e-old-${i}`).value = data[i].eOld || "";
-                            document.getElementById(`e-new-${i}`).value = data[i].eNew || "";
-                            document.getElementById(`ex-name-${i}`).value = data[i].exName || "";
-                            document.getElementById(`ex-val-${i}`).value = data[i].exVal || "";
-                        }
+                const [currSnap, prevSnap] = await Promise.all([
+                    getDoc(doc(db, 'monthly_records', docId)),
+                    getDoc(doc(db, 'monthly_records', prevDocId))
+                ]);
+
+                const prevData = prevSnap.exists() ? prevSnap.data().houses : null;
+                const currData = currSnap.exists() ? currSnap.data().houses : null;
+
+                for (let i = 1; i <= NUM_HOUSES; i++) {
+                    // ดึงค่าเดือนก่อนมาเป็นค่าตั้งต้น (ถ้าไม่มีข้อมูลเดือนนี้)
+                    if (prevData && prevData[i]) {
+                        document.getElementById(`tenant-${i}`).value = prevData[i].tenantName || "";
+                        document.getElementById(`w-old-${i}`).value = prevData[i].wNew || "";
+                        document.getElementById(`e-old-${i}`).value = prevData[i].eNew || "";
+                    }
+                    // ถ้ามีข้อมูลเดือนปัจจุบัน ให้ทับด้วยข้อมูลจริง
+                    if (currData && currData[i]) {
+                        const d = currData[i];
+                        document.getElementById(`tenant-${i}`).value = d.tenantName || "";
+                        document.getElementById(`payDate-${i}`).value = d.payDate || "";
+                        document.getElementById(`rent-${i}`).value = d.rent || "";
+                        document.getElementById(`w-old-${i}`).value = d.wOld || "";
+                        document.getElementById(`w-new-${i}`).value = d.wNew || "";
+                        document.getElementById(`e-old-${i}`).value = d.eOld || "";
+                        document.getElementById(`e-new-${i}`).value = d.eNew || "";
+                        document.getElementById(`ex-name-${i}`).value = d.exName || "";
+                        document.getElementById(`ex-val-${i}`).value = d.exVal || "";
                     }
                 }
-            } catch (err) { console.error("Load failed", err); }
+            } catch (err) { console.error(err); }
         };
 
         window.saveAllData = async () => {
-            if (!db || !currentUser) { alert("ระบบไม่พร้อมเชื่อมต่อ"); return; }
+            if (!db || !currentUser) return;
             const m = document.getElementById('billingMonth').value;
             const y = document.getElementById('billingYear').value;
             const houses = {};
             for (let i = 1; i <= NUM_HOUSES; i++) {
                 houses[i] = {
                     tenantName: document.getElementById(`tenant-${i}`).value,
+                    payDate: document.getElementById(`payDate-${i}`).value,
                     rent: document.getElementById(`rent-${i}`).value,
                     wOld: document.getElementById(`w-old-${i}`).value,
                     wNew: document.getElementById(`w-new-${i}`).value,
@@ -224,11 +256,12 @@
             try {
                 await setDoc(doc(db, 'monthly_records', `${y}-${m}`), { houses, updatedAt: new Date().toISOString() });
                 alert("✅ บันทึกข้อมูลเรียบร้อย!");
-            } catch (err) { alert("❌ บันทึกไม่สำเร็จ: " + err.message); }
+            } catch (err) { alert("❌ ผิดพลาด"); }
         };
 
         window.createDoc = (id, type) => {
             const tenant = document.getElementById(`tenant-${id}`).value || "-";
+            const payDate = document.getElementById(`payDate-${id}`).value || "-";
             const rent = parseFloat(document.getElementById(`rent-${id}`).value) || 0;
             const wOld = parseFloat(document.getElementById(`w-old-${id}`).value) || 0;
             const wNew = parseFloat(document.getElementById(`w-new-${id}`).value) || 0;
@@ -241,41 +274,45 @@
             const total = rent + (wUnits * WATER_RATE) + (eUnits * ELECTRIC_RATE) + exVal;
 
             document.getElementById('documentContent').innerHTML = `
-                <div class="invoice-card bg-white p-8 rounded-lg shadow-2xl max-w-xl mx-auto border text-slate-800">
-                    <div class="flex justify-between border-b-4 border-slate-800 pb-4 mb-6">
-                        <div><h2 class="text-2xl font-bold">หอพักบ้านสุขสำราญ</h2><p class="text-[10px]">โทร. 0xx-xxx-xxxx</p></div>
+                <div class="invoice-card bg-white mx-auto shadow-2xl text-slate-800">
+                    <div class="flex justify-between border-b-4 border-slate-800 pb-6 mb-8">
+                        <div>
+                            <h2 class="text-3xl font-bold tracking-tight">หอพักบ้านสุขสำราญ</h2>
+                            <p class="text-sm mt-1">123 หมู่บ้านสุขใจ ถ.เลี่ยงเมือง ต.ในเมือง อ.เมือง จ.ขอนแก่น</p>
+                            <p class="text-sm">โทร. 081-XXX-XXXX</p>
+                        </div>
                         <div class="text-right">
-                            <div class="bg-slate-800 text-white px-4 py-1 font-bold rounded">${type === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้'}</div>
-                            <p class="text-xs mt-2">งวด: ${document.getElementById('billingMonth').value}/${document.getElementById('billingYear').value}</p>
+                            <div class="inline-block bg-slate-800 text-white px-6 py-2 font-bold text-xl rounded mb-2">
+                                ${type === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้'}
+                            </div>
+                            <p class="text-sm">งวดเดือน: ${document.getElementById('billingMonth').selectedOptions[0].text} ${document.getElementById('billingYear').value}</p>
+                            ${type === 'receipt' ? `<p class="text-sm font-bold text-emerald-600">วันที่รับเงิน: ${payDate}</p>` : ''}
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-4 mb-6">
-                        <div class="bg-slate-50 p-3 rounded border">
-                            <p class="text-[10px] text-slate-400 font-bold">บ้านเลขที่</p><p class="text-xl font-bold">${id}</p>
-                        </div>
-                        <div class="bg-slate-50 p-3 rounded border">
-                            <p class="text-[10px] text-slate-400 font-bold">ผู้เช่า</p><p class="text-lg font-bold truncate">${tenant}</p>
-                        </div>
-                    </div>
-                    <table class="w-full text-sm mb-6">
-                        <tr class="border-y text-slate-500"><th class="py-2 text-left">รายการ</th><th class="text-center">หน่วย</th><th class="text-right">เงิน</th></tr>
-                        <tr><td class="py-2">ค่าเช่าพัก</td><td class="text-center">-</td><td class="text-right">${rent.toLocaleString()}</td></tr>
-                        <tr><td class="py-2">ค่าน้ำ (${wUnits} หน่วย)</td><td class="text-center">${wOld}-${wNew}</td><td class="text-right">${(wUnits*WATER_RATE).toLocaleString()}</td></tr>
-                        <tr><td class="py-2">ค่าไฟ (${eUnits} หน่วย)</td><td class="text-center">${eOld}-${eNew}</td><td class="text-right">${(eUnits*ELECTRIC_RATE).toLocaleString()}</td></tr>
-                        ${exVal ? `<tr><td class="py-2">${exName}</td><td class="text-center">-</td><td class="text-right">${exVal.toLocaleString()}</td></tr>` : ''}
-                        <tr class="border-t-2 border-slate-800 font-bold text-xl"><td colspan="2" class="py-4">ยอดรวมสุทธิ</td><td class="text-right py-4">${total.toLocaleString()} บาท</td></tr>
-                    </table>
-                    <div class="bg-slate-900 text-white p-4 rounded text-center">
-                        <p class="text-xs opacity-70">กสิกรไทย: 008-3-72922-8</p>
-                        <p class="font-bold">ชื่อบัญชี: นางเยาวนาฏ จึงรุ่งฤทธิ์</p>
-                    </div>
-                </div>`;
-            document.getElementById('documentPreview').classList.remove('hidden');
-        };
 
-        document.getElementById('btnLoad').addEventListener('click', window.loadData);
-        document.getElementById('btnSave').addEventListener('click', window.saveAllData);
-        init();
-    </script>
-</body>
-</html>
+                    <div class="grid grid-cols-2 gap-8 mb-10">
+                        <div class="border-l-4 border-slate-200 pl-4">
+                            <p class="text-xs text-slate-400 font-bold uppercase">เลขที่ห้อง / บ้าน</p>
+                            <p class="text-3xl font-bold">บ้านเลขที่ ${id}</p>
+                        </div>
+                        <div class="border-l-4 border-slate-200 pl-4">
+                            <p class="text-xs text-slate-400 font-bold uppercase">ชื่อผู้เช่า</p>
+                            <p class="text-2xl font-bold">${tenant}</p>
+                        </div>
+                    </div>
+
+                    <table class="w-full text-lg mb-12">
+                        <thead>
+                            <tr class="border-y-2 border-slate-800 bg-slate-50 text-slate-600">
+                                <th class="py-3 text-left pl-2">รายการรายละเอียด</th>
+                                <th class="py-3 text-center">หน่วย (เดิม-ใหม่)</th>
+                                <th class="py-3 text-right pr-2">จำนวนเงิน (บาท)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            <tr>
+                                <td class="py-4 pl-2 font-medium">ค่าเช่าห้องพัก / House Rent</td>
+                                <td class="py-4 text-center">-</td>
+                                <td class="py-4 text-right pr-2">${rent.toLocaleString()}</td>
+                            </tr>
+                            <tr>
